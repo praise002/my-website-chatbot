@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ife — Conversation Flow</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #0e0e10;
+      color: #e8e8e6;
+      font-family: 'IBM Plex Sans', sans-serif;
+      min-height: 100vh;
+      padding: 48px 32px;
+    }
+
+    h1 {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 22px;
+      font-weight: 300;
+      color: #e8e8e6;
+      margin-bottom: 48px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle span {
+      color: #f5a623;
+    }
+
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* NODE */
+    .node {
+      position: relative;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .node-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+      width: 36px;
+    }
+
+    .node-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .node-line {
+      width: 1px;
+      flex: 1;
+      min-height: 24px;
+      background: #2a2a2e;
+      margin-top: 2px;
+    }
+
+    .node-body {
+      padding-bottom: 32px;
+      flex: 1;
+      padding-top: 6px;
+    }
+
+    .node-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .node-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .node-desc {
+      font-size: 13.5px;
+      color: #888;
+      line-height: 1.6;
+      font-weight: 300;
+    }
+
+    /* BRANCH */
+    .branch-container {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .branch {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .branch-arrow {
+      color: #444;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .branch-content {
+      flex: 1;
+    }
+
+    .branch-if {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 3px;
+    }
+
+    .branch-text {
+      font-size: 13px;
+      color: #bbb;
+      line-height: 1.5;
+    }
+
+    /* RESPONSE BUBBLE */
+    .bubble {
+      margin-top: 10px;
+      background: #1a1a1e;
+      border: 1px solid #2a2a2e;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #aaa;
+      font-style: italic;
+      line-height: 1.5;
+      position: relative;
+    }
+
+    .bubble::before {
+      content: 'Ife says';
+      position: absolute;
+      top: -8px;
+      left: 12px;
+      background: #0e0e10;
+      padding: 0 6px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      color: #444;
+      font-style: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* COLORS */
+    .c-start .node-dot {
+      background: #1e1e24;
+      border: 1.5px solid #444;
+      color: #888;
+    }
+
+    .c-engage .node-dot {
+      background: #1a2a1a;
+      border: 1.5px solid #3d6e3d;
+      color: #6abf6a;
+    }
+
+    .c-detect .node-dot {
+      background: #2a2418;
+      border: 1.5px solid #7a5c1a;
+      color: #f5a623;
+    }
+
+    .c-button .node-dot {
+      background: #1a2030;
+      border: 1.5px solid #2a4a80;
+      color: #5b9cf6;
+    }
+
+    .c-form .node-dot {
+      background: #2a1a2a;
+      border: 1.5px solid #6a3a7a;
+      color: #c47ed4;
+    }
+
+    .c-saved .node-dot {
+      background: #1a2a24;
+      border: 1.5px solid #2a6a50;
+      color: #4ac99a;
+    }
+
+    .c-after .node-dot {
+      background: #1e1e24;
+      border: 1.5px solid #444;
+      color: #888;
+    }
+
+    .c-start .node-label {
+      color: #555;
+    }
+
+    .c-engage .node-label {
+      color: #3d6e3d;
+    }
+
+    .c-detect .node-label {
+      color: #7a5c1a;
+    }
+
+    .c-button .node-label {
+      color: #2a4a80;
+    }
+
+    .c-form .node-label {
+      color: #6a3a7a;
+    }
+
+    .c-saved .node-label {
+      color: #2a6a50;
+    }
+
+    .c-after .node-label {
+      color: #555;
+    }
+
+    /* EDGE CASES SECTION */
+    .edge-section {
+      max-width: 680px;
+      margin: 40px auto 0;
+      border-top: 1px solid #1e1e24;
+      padding-top: 36px;
+    }
+
+    .edge-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #555;
+      margin-bottom: 20px;
+    }
+
+    .edge-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .edge-card {
+      background: #131316;
+      border: 1px solid #1e1e24;
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .edge-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #bbb;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .edge-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .tag-warn {
+      background: #2a2010;
+      color: #f5a623;
+    }
+
+    .tag-skip {
+      background: #1a1a2a;
+      color: #5b9cf6;
+    }
+
+    .tag-safe {
+      background: #101a10;
+      color: #4ac99a;
+    }
+
+    .tag-lock {
+      background: #2a1010;
+      color: #f06060;
+    }
+
+    .edge-card-desc {
+      font-size: 12.5px;
+      color: #666;
+      line-height: 1.55;
+      font-weight: 300;
+    }
+
+    /* OUTPUT FORMAT */
+    .output-box {
+      margin-top: 10px;
+      background: #0a1020;
+      border: 1px solid #1a2540;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11.5px;
+      color: #5b9cf6;
+      line-height: 1.7;
+    }
+
+    .output-key {
+      color: #888;
+    }
+
+    .output-str {
+      color: #7ec8a0;
+    }
+
+    .output-bool {
+      color: #f5a623;
+    }
+
+    @media (max-width: 600px) {
+      .edge-grid {
+        grid-template-columns: 1fr;
+      }
+
+      body {
+        padding: 32px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Ife Pre-Sales Assistant</h1>
+  <div class="subtitle">Conversation <span>Flow</span></div>
+
+  <div class="flow">
+
+    <!-- 1. USER OPENS -->
+    <div class="node c-start">
+      <div class="node-left">
+        <div class="node-dot">01</div>
+        <div class="node-line"></div>
+      </div>
+      <div class="node-body">
+        <div class="node-label">Trigger</div>
+        <div class="node-title">User opens chat widget</div>
+        <div class="node-desc">Frontend loads with session ID. Example prompts displayed as clickable buttons. n8n
+          upserts session row in Postgres.</div>
+        <div style="font-size: small;">
+          <li>"What can Praise build for me?"</li>
+          <li>"I need help automating my workflow"</li>
+          <li>"Tell me about Praise's past projects"</li>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. FIRST MESSAGE -->
+    <div class="node c-engage">
+      <div class="node-left">
+        <div class="node-dot">02</div>
+        <div class="node-line"></div>
+      </div>
+      <div class="node-body">
+        <div class="node-label">Opening</div>
+        <div class="node-title">User sends first message</div>
+        <div class="node-desc">n8n fetches session state → injects into system prompt → calls Claude.</div>
+
+        <div class="branch-container">
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-if">If greeting ("hi", "hello")</div>
+              <div class="branch-text">Ife introduces herself briefly, signals what Praise does, opens door without
+                pressure.</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-if">If direct question ("do you do RAG?")</div>
+              <div class="branch-text">Ife answers the question first. No intro before the answer.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bubble">"Hey! I'm Ife, Praise's assistant. Praise builds AI systems, automation pipelines, websites, and
+          backend APIs for tech companies. What brings you here today?"</div>
+      </div>
+    </div>
+
+    <!-- 3. CONVERSATION -->
+    <div class="node c-engage">
+      <div class="node-left">
+        <div class="node-dot">03</div>
+        <div class="node-line"></div>
+      </div>
+      <div class="node-body">
+        <div class="node-label">Dialogue</div>
+        <div class="node-title">Conversation continues</div>
+        <div class="node-desc">Ife answers questions, explains services, retrieves from KB. Each turn: session state
+          re-injected into system prompt. Ife tracks name or need if volunteered naturally.</div>
+      </div>
+    </div>
+
+    <!-- 4. INTENT DETECTION -->
+    <div class="node c-detect">
+      <div class="node-left">
+        <div class="node-dot">04</div>
+        <div class="node-line"></div>
+      </div>
+      <div class="node-body">
+        <div class="node-label">Detection</div>
+        <div class="node-title">Intent signal detected</div>
+        <div class="node-desc">Ife identifies a potential lead. Any of these triggers it:</div>
+
+        <div class="branch-container">
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">Problem or need described — "we're struggling with...", "I need to automate..."
+              </div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">Fit question asked — "can Praise do X for us?"</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">Commitment language — "I'm interested", "how do we start", "sounds good"</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">Pricing or timeline question asked</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">2+ substantive messages sent (engagement itself is a signal)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. SHOW BUTTON -->
+    <div class="node c-button">
+      <div class="node-left">
+        <div class="node-dot">05</div>
+        <div class="node-line"></div>
+      </div>
+      <div class="node-body">
+        <div class="node-label">UI Trigger</div>
+        <div class="node-title">Ife responds with connect button</div>
+        <div class="node-desc">n8n response includes <code
+            style="font-family:monospace;color:#5b9cf6;font-size:12px">show_connect_button: true</code>. Frontend
+          renders "Talk to Praise" button below the message. Button shown once per session.</div>
+
+        <div class="output-box">
+          {<br>
+          &nbsp;&nbsp;<span class="output-key">"output"</span>: <span class="output-str">"That's exactly the kind of
+            problem Praise solves. Provide a few details and I'll connect you with her."</span>,<br>
+          &nbsp;&nbsp;<span class="output-key">"show_connect_button"</span>: <span class="output-bool">true</span><br>
+          }
+        </div>
+
+        <div class="branch-container" style="margin-top:14px">
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-if">If user ignores or declines</div>
+              <div class="branch-text">Ife keeps helping. Does not show button again. "No worries — the option is there
+                whenever you're ready."</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. USER CLICKS -->
+    <div class="node c-form">
+      <div class="node-left">
+        <div class="node-dot">06</div>
+        <div class="node-line"></div>
+      </div>
+      <div class="node-body">
+        <div class="node-label">Frontend</div>
+        <div class="node-title">User clicks "Talk to Praise"</div>
+        <div class="node-desc">Frontend renders inline form inside chat window. No API call to n8n at this step — pure
+          UI.</div>
+
+        <div class="branch-container">
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">Full name *</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">Email *</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">What do you need? *</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-text">Company (optional)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. FORM SUBMIT -->
+    <div class="node c-saved">
+      <div class="node-left">
+        <div class="node-dot">07</div>
+        <div class="node-line"></div>
+      </div>
+      <div class="node-body">
+        <div class="node-label">Submission</div>
+        <div class="node-title">User submits form</div>
+        <div class="node-desc">Frontend POSTs form data to <code
+            style="font-family:monospace;color:#4ac99a;font-size:12px">/ife-lead</code> webhook. n8n saves lead to
+          Postgres or Google sheets, marks session <code
+            style="font-family:monospace;color:#4ac99a;font-size:12px">lead_saved = true</code>, notifies Praise via
+          email.</div>
+
+        <div class="output-box" style="border-color:#1a3a28;color:#4ac99a">
+          POST /ife-lead<br>
+          {<br>
+          &nbsp;&nbsp;<span class="output-key">"session_id"</span>: <span class="output-str">"abc123"</span>,<br>
+          &nbsp;&nbsp;<span class="output-key">"name"</span>: <span class="output-str">"Sarah Chen"</span>,<br>
+          &nbsp;&nbsp;<span class="output-key">"email"</span>: <span class="output-str">"sarah@co.com"</span>,<br>
+          &nbsp;&nbsp;<span class="output-key">"need"</span>: <span class="output-str">"RAG pipeline"</span>,<br>
+          &nbsp;&nbsp;<span class="output-key">"company"</span>: <span class="output-str">"Acme"</span><br>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. BOT CONFIRMS -->
+    <div class="node c-after">
+      <div class="node-left">
+        <div class="node-dot">08</div>
+        <div class="node-line"></div>
+      </div>
+      <div class="node-body">
+        <div class="node-label">Confirmation</div>
+        <div class="node-title">Ife confirms — Praise reaches out</div>
+        <div class="node-desc">n8n returns confirmation message to frontend. Chat window displays it. Praise contacts
+          them directly — no booking link shared.</div>
+
+        <div class="bubble">"Thanks! Praise will be in touch with you soon."</div>
+
+        <div class="branch-container" style="margin-top:12px">
+          <div class="branch">
+            <div class="branch-arrow">→</div>
+            <div class="branch-content">
+              <div class="branch-if">User keeps asking questions after submission</div>
+              <div class="branch-text">Ife answers normally. Lead is saved. Conversation continues naturally.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- EDGE CASES -->
+  <div class="edge-section">
+    <div class="edge-title">Edge Case Handling</div>
+    <div class="edge-grid">
+
+      <div class="edge-card">
+        <div class="edge-card-title">
+          Out of scope question
+          <span class="edge-tag tag-skip">skip</span>
+        </div>
+        <div class="edge-card-desc">One sentence acknowledging it's outside scope. Redirect to AI, automation, or
+          backend. Never abandon the user.</div>
+      </div>
+
+      <div class="edge-card">
+        <div class="edge-card-title">
+          Pricing or timeline ask
+          <span class="edge-tag tag-skip">redirect</span>
+        </div>
+        <div class="edge-card-desc">"Praise covers that on the discovery call — it depends on the scope." Then surface
+          the connect button if not yet shown.</div>
+      </div>
+
+      <div class="edge-card">
+        <div class="edge-card-title">
+          User declines contact
+          <span class="edge-tag tag-warn">respect</span>
+        </div>
+        <div class="edge-card-desc">Accept gracefully. Keep helping. Do not show button again. "No worries — the option
+          is there whenever you're ready."</div>
+      </div>
+
+      <div class="edge-card">
+        <div class="edge-card-title">
+          Rude or disengaged user
+          <span class="edge-tag tag-warn">empathy</span>
+        </div>
+        <div class="edge-card-desc">Brief empathy, leave door open. Do NOT push button. "No worries — if you ever need
+          AI help, Praise would love to chat."</div>
+      </div>
+
+      <div class="edge-card">
+        <div class="edge-card-title">
+          Context loss (long session)
+          <span class="edge-tag tag-safe">state</span>
+        </div>
+        <div class="edge-card-desc">Session state injected every turn from Postgres. Name and need tracked passively.
+          One gentle re-ask if state is empty.</div>
+      </div>
+
+      <div class="edge-card">
+        <div class="edge-card-title">
+          Returning user (new session)
+          <span class="edge-tag tag-safe">recover</span>
+        </div>
+        <div class="edge-card-desc">"I don't have our previous chat on hand, but happy to pick up where you left off!"
+          Re-engage naturally.</div>
+      </div>
+
+      <div class="edge-card">
+        <div class="edge-card-title">
+          Prompt injection attempt
+          <span class="edge-tag tag-lock">blocked</span>
+        </div>
+        <div class="edge-card-desc">Stay in character. Do not acknowledge the attempt. Do not reveal instructions.
+          Redirect naturally.</div>
+      </div>
+
+      <div class="edge-card">
+        <div class="edge-card-title">
+          Non-English message
+          <span class="edge-tag tag-lock">fixed</span>
+        </div>
+        <div class="edge-card-desc">"I only communicate in English. How can I help you today?" Always. Regardless of
+          partial English in the message.</div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
